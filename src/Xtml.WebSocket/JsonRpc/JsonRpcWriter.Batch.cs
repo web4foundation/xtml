@@ -21,6 +21,7 @@ internal ref partial struct JsonRpcWriter
         public PooledSequenceBufferWriter<byte> Buffer { get; init; }
         public Utf8JsonWriter Utf8Json { get; init; }
         public BatchState State { get; set; } = BatchState.Immediate;
+        public long Length => Utf8Json.BytesCommitted + Utf8Json.BytesPending;
 
         public Batch()
         {
@@ -33,7 +34,7 @@ internal ref partial struct JsonRpcWriter
 
         private void TryBegin()
         {
-            if (Utf8Json.BytesCommitted + Utf8Json.BytesPending == 0)
+            if (Length == 0)
                 Utf8Json.WriteStartArray();
         }
 
@@ -51,7 +52,7 @@ internal ref partial struct JsonRpcWriter
         
         public ReadOnlySequence<byte> GetOutputAndReset()
         {
-            if (Utf8Json.BytesCommitted == 0 && Utf8Json.BytesPending <= 1) // i.e. the `[`
+            if (Length <= 1) // i.e. the `[`
                 return ReadOnlySequence<byte>.Empty; // TODO: Verify how frequent this is.  I do know it happens for every async event listener.  Anywhere else?
             
             Utf8Json.WriteEndArray();

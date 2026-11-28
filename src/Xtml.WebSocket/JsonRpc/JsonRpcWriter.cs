@@ -29,7 +29,7 @@ internal ref partial struct JsonRpcWriter
 
             case BatchState.Batching:
                 bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
-                bool tooBig = batch.Utf8Json.BytesCommitted + batch.Utf8Json.BytesPending > COURTESY_FLUSH_THRESHOLD;
+                bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
 
                 if (tooSlow || tooBig)
                 {

@@ -350,8 +350,9 @@ internal partial class Bridge
             snapshot = [];
         }
 
-        if (!_outputChannel.Writer.TryWrite(new(batch, snapshot)))
-            throw new InvalidOperationException("Failed to write to output channel."); // TODO: How to fail?
+        if (snapshot.Length > 0 || batch.Length > 1) // i.e. the `[`
+            if (!_outputChannel.Writer.TryWrite(new(batch, snapshot)))
+                throw new InvalidOperationException("Failed to write to output channel."); // TODO: How to fail?
 
         LastFlush.Restart();
     }

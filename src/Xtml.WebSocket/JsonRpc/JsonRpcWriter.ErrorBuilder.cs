@@ -6,6 +6,9 @@ internal ref partial struct JsonRpcWriter
     {
         public ErrorBuilder Data(object data)
         {
+            if (batch.Length == 0)
+                batch.Utf8Json.WriteStartArray();
+
             throw new NotImplementedException();
         }
 

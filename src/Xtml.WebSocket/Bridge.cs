@@ -350,7 +350,7 @@ internal partial class Bridge
             snapshot = [];
         }
 
-        if (snapshot.Length > 0 || batch.Length > 1) // i.e. the `[`
+        if (snapshot.Length > 0 || batch.Length > 0)
             if (!_outputChannel.Writer.TryWrite(new(batch, snapshot)))
                 throw new InvalidOperationException("Failed to write to output channel."); // TODO: How to fail?
 
@@ -401,7 +401,7 @@ internal partial class Bridge
         };
     }
 
-    private Keyhole[] CaptureSnapshot()
+    public Keyhole[] CaptureSnapshot()
     {
         using var perf = Perf.Measure("CaptureSnapshot"); // TODO: Remove PerfCheck
 

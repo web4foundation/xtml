@@ -9,6 +9,8 @@ internal ref partial struct JsonRpcWriter
     {
         public ParamsBuilder Method(string method)
         {
+            TryBegin();
+            
             batch.Utf8Json.WriteStartObject();
             batch.Utf8Json.WriteString("jsonrpc", "2.0");
 
@@ -19,6 +21,8 @@ internal ref partial struct JsonRpcWriter
 
         public ParamsBuilder Method(ValueTuple<string, byte[], string> method)
         {
+            TryBegin();
+            
             batch.Utf8Json.WriteStartObject();
             batch.Utf8Json.WriteString("jsonrpc", "2.0");
 
@@ -32,6 +36,8 @@ internal ref partial struct JsonRpcWriter
 
         public ResultBuilder Result(string result)
         {
+            TryBegin();
+            
             batch.Utf8Json.WriteStartObject();
             batch.Utf8Json.WriteString("jsonrpc", "2.0");
 
@@ -42,6 +48,8 @@ internal ref partial struct JsonRpcWriter
         
         public ResultBuilder Result<T>(T value) where T : struct, INumber<T>
         {
+            TryBegin();
+            
             switch (value)
             {
                 case int i: batch.Utf8Json.WriteNumber("result", i); break;
@@ -57,6 +65,8 @@ internal ref partial struct JsonRpcWriter
 
         public ErrorBuilder Error(int code, string message)
         {
+            TryBegin();
+            
             batch.Utf8Json.WriteStartObject();
             batch.Utf8Json.WriteString("jsonrpc", "2.0");
 
@@ -66,6 +76,12 @@ internal ref partial struct JsonRpcWriter
             batch.Utf8Json.WriteString("message", message);
 
             return new ErrorBuilder(bridge, batch);
+        }
+
+        private void TryBegin()
+        {
+            if (batch.Length == 0)
+                batch.Utf8Json.WriteStartArray();
         }
     }
 }

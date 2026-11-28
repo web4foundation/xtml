@@ -29,30 +29,17 @@ internal ref partial struct JsonRpcWriter
             Utf8Json = new Utf8JsonWriter(Buffer, new () { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
             // It's OK to relax escaping since WebSockets are ALWAYS UTF-8 (when not binary). ^
             // https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/character-encoding
-            TryBegin();
-        }
-
-        private void TryBegin()
-        {
-            if (Length == 0)
-                Utf8Json.WriteStartArray();
         }
 
         public static Batch Get()
         {
             var batch = s_pool.Get();
-            batch.TryBegin();
             return batch;
-        }
-
-        public void Return()
-        {
-            s_pool.Return(this);
         }
         
         public ReadOnlySequence<byte> GetOutputAndReset()
         {
-            if (Length <= 1) // i.e. the `[`
+            if (Length == 0)
                 return ReadOnlySequence<byte>.Empty; // TODO: Verify how frequent this is.  I do know it happens for every async event listener.  Anywhere else?
             
             Utf8Json.WriteEndArray();
@@ -61,7 +48,8 @@ internal ref partial struct JsonRpcWriter
             var output = Buffer.GetSequenceAndReset();
             Utf8Json.Reset();
             State = BatchState.Immediate;
-            Return();
+            
+            s_pool.Return(this);
             
             return output;
         }

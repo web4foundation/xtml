@@ -158,9 +158,6 @@ internal partial class Bridge
                     using var __ = FlushOnAwait();
                     callback(work.State);
                 }
-
-                // Opportunistic reconciliation, so the reconciler doesn't starve when the even loop gets backed up.
-                // Reconcile(debounce: true);
             }
         }
     }

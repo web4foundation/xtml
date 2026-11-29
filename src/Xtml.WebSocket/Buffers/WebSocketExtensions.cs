@@ -12,18 +12,19 @@ internal static class WebSocketExtensions
         this System.Net.WebSockets.WebSocket webSocket, 
         CancellationToken cancel = default)
     {
-        // TODO: How to read without allocating a buffer for each connection?
-        var buffer = ArrayPool<byte>.Shared.Rent(RECEIVE_BUFFER_LENGTH);
+        // Await data but do not waste a buffer for every single connection.
+        byte[] buffer = [];
         var result = await webSocket.ReceiveAsync(buffer, cancel);
 
+        if (result.MessageType == WebSocketMessageType.Close)
+            return (result, default);
+        
+        // Data is ready, rent a buffer and receive the payload.
+        buffer = ArrayPool<byte>.Shared.Rent(RECEIVE_BUFFER_LENGTH);
+        result = await webSocket.ReceiveAsync(buffer, cancel);
+        
         using var perf = Perf.Measure("WebSocket.ReceiveAsync (loop)"); // TODO: Remove PerfCheck
 
-        if (result.MessageType == WebSocketMessageType.Close)
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-            return (result, default);
-        }
-        
         if (result.EndOfMessage)
         {
             return (result, new ReadOnlySequence<byte>(buffer, 0, result.Count));

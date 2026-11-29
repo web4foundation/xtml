@@ -395,7 +395,7 @@ internal ref partial struct JsonRpcWriter
             """, false);
 
             // Write event handlers set on window or document
-            var listeners = bridge?.RootEventListeners ?? [];
+            var listeners = bridge.RootEventListeners ?? [];
             if (listeners?.Count > 0)
             {
                 batch.Utf8Json.WriteStringValueSegment("\n\n<script>\n", false);

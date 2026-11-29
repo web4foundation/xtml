@@ -315,8 +315,8 @@ internal partial class Bridge
                         oldBuffer: _snapshot, 
                         newBuffer: snapshot
                     );
-                    ArrayPool<Keyhole>.Shared.Return(_snapshot);
-                    _snapshot = snapshot;
+                    (_snapshot, snapshot) = (snapshot, _snapshot);
+                    ArrayPool<Keyhole>.Shared.Return(snapshot);
                 }
 
                 if (output.Batch.GetOutputAndReset() is { Length: > 0 } buffer)

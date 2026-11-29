@@ -15,7 +15,6 @@ internal ref partial struct JsonRpcWriter
     internal class Batch
     {
         private static readonly ObjectPool<Batch> s_pool = ObjectPool.Create<Batch>();
-
         public static Batch Empty { get; private set; } = new();
 
         public PooledSequenceBufferWriter<byte> Buffer { get; init; }

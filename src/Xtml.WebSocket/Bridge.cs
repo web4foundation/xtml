@@ -308,6 +308,7 @@ internal partial class Bridge
             {
                 var output = await _outputChannel.Reader.ReadAsync(cancel);
 
+                output.Batch.State = JsonRpcWriter.BatchState.Flushing;
                 if (output.Snapshot is { Length: > 0 } snapshot)
                 {
                     Reconciler<KeyholesClient>.Diff(
@@ -352,6 +353,12 @@ internal partial class Bridge
                 throw new InvalidOperationException("Failed to write to output channel."); // TODO: How to fail?
 
         LastFlush.Restart();
+    }
+
+    public void Reconcile()
+    {
+        if (LastFlush.Elapsed > RefreshRate)
+            FlushToWebSocket(JsonRpcWriter.Batch.Empty);
     }
 
     public Task<T> AwaitResult<T>(Guid id)

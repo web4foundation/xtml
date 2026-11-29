@@ -28,4 +28,7 @@ internal partial class BrowserProxy : IWindow
         .Param(message)
         .OptionalParam(defaultValue)
         .AsRequest<string?>();
+    
+    // TODO: Move this to UI class once it actually exists.
+    void IWindow.Reconcile() => bridge.Reconcile(); 
 }

@@ -10,7 +10,6 @@ internal ref partial struct JsonRpcWriter
 
     private static void Flush(Bridge bridge, Batch batch)
     {
-        batch.State = BatchState.Flushing;
         bridge.FlushToWebSocket(batch);
         t_current = null;
     }

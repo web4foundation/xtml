@@ -34,18 +34,22 @@ internal ref partial struct JsonRpcWriter
         
         public ReadOnlySequence<byte> GetOutputAndReset()
         {
-            if (Length == 0)
-                return ReadOnlySequence<byte>.Empty; // TODO: Verify how frequent this is.  I do know it happens for every async event listener.  Anywhere else?
-            
-            Utf8Json.WriteEndArray();
-            Utf8Json.Flush();
+            try
+            {
+                if (Length == 0)
+                    return ReadOnlySequence<byte>.Empty; // TODO: Verify how frequent this is.  I do know it happens for every async event listener.  Anywhere else?
+                
+                Utf8Json.WriteEndArray();
+                Utf8Json.Flush();
 
-            var output = Buffer.GetSequenceAndReset();
-            Utf8Json.Reset();
-            
-            s_pool.Return(this);
-            
-            return output;
+                var output = Buffer.GetSequenceAndReset();
+                Utf8Json.Reset();
+                return output;
+            }
+            finally
+            {
+                s_pool.Return(this);
+            }
         }
     }
 }

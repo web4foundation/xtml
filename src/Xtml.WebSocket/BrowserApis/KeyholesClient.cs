@@ -9,26 +9,26 @@ internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : I
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setValue"))
         .Param(in keyhole)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetValue(byte[] key, Span<Keyhole> keyholes) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setValue"))
         .Param(keyholes)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setNode"))
         .Param(snapshot, keyholes)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, ValueTuple<string, byte[]> viewTransitionName) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setNode"))
         .Param(snapshot, keyholes)
         .Param(viewTransitionName)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, ValueTuple<string, int> viewTransitionNameNew, ValueTuple<string, int> viewTransitionNameOld) => JsonRpcWriter
         .Current(bridge, batch)
@@ -36,14 +36,14 @@ internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : I
         .Param(snapshot, keyholes)
         .Param(viewTransitionNameNew)
         .Param(viewTransitionNameOld)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.PushNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, byte[] newKey) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].pushNode"))
         .Param(snapshot, keyholes)
         .Param(newKey)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.PushNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, byte[] newKey, ValueTuple<string, int> viewTransitionName) => JsonRpcWriter
         .Current(bridge, batch)
@@ -51,16 +51,16 @@ internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : I
         .Param(snapshot, keyholes)
         .Param(newKey)
         .Param(viewTransitionName)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.PopNode(byte[] key) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].popNode"))
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
     
     void IKeyholesClient.PopNode(byte[] key, ValueTuple<string, int> viewTransitionName) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].popNode"))
         .Param(viewTransitionName)
-        .AsNotification();
+        .AsNotification(allowCourtesyFlush: false);
 }

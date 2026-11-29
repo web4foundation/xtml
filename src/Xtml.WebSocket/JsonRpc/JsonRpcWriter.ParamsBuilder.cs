@@ -70,13 +70,14 @@ internal ref partial struct JsonRpcWriter
             return this;
         }
 
-        public void AsNotification()
+        public void AsNotification(bool allowCourtesyFlush = true)
         {
             TryEndParamsArray();
 
             batch.Utf8Json.WriteEndObject();
 
-            CourtesyFlush(bridge, batch);
+            if (allowCourtesyFlush)
+                CourtesyFlush(bridge, batch);
         }
 
         public Task<T> AsRequest<T>()

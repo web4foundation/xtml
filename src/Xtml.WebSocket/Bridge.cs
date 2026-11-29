@@ -308,7 +308,6 @@ internal partial class Bridge
             {
                 var output = await _outputChannel.Reader.ReadAsync(cancel);
 
-                output.Batch.State = JsonRpcWriter.BatchState.Flushing;
                 if (output.Snapshot is { Length: > 0 } snapshot)
                 {
                     Reconciler<KeyholesClient>.Diff(

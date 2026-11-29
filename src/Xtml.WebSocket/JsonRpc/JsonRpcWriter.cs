@@ -10,34 +10,26 @@ internal ref partial struct JsonRpcWriter
 
     private static void Flush(Bridge bridge, Batch batch)
     {
-        bridge.FlushToWebSocket(batch);
         t_current = null;
+        bridge.FlushToWebSocket(batch);
     }
 
     private static void CourtesyFlush(Bridge bridge, Batch batch)
     {
-        switch (batch.State)
+        if (batch.IsImmediate)
         {
-            case BatchState.Flushing:
-                // Already flushing.  Don't flush again.
-                return;
+            Flush(bridge, batch);
+            return;
+        }
 
-            case BatchState.Immediate:
-                Flush(bridge, batch);
-                break;
+        bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
+        bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
 
-            case BatchState.Batching:
-                bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
-                bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
-
-                if (tooSlow || tooBig)
-                {
-                    Flush(bridge, batch);
-                    // Since this batch was just stolen, we need to replace it.
-                    batch = t_current = Batch.Get();
-                    batch.State = BatchState.Batching;
-                }
-                break;
+        if (tooSlow || tooBig)
+        {
+            Flush(bridge, batch);
+            // Since this batch was just stolen, we need to replace it.
+            t_current = Batch.Get();
         }
     }
 
@@ -53,8 +45,7 @@ internal ref partial struct JsonRpcWriter
             
             _bridge = bridge;
             _bridge.LastFlush.Restart();
-            var batch = t_current = Batch.Get();
-            batch.State = BatchState.Batching;
+            t_current = Batch.Get();
         }
 
         public void Dispose()

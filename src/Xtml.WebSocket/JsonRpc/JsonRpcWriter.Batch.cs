@@ -9,8 +9,6 @@ namespace Xtml.WebSocket.JsonRpc;
 
 internal ref partial struct JsonRpcWriter
 {
-    internal enum BatchState { Immediate, Batching, Flushing }
-
     [ThreadStatic]
     private static Batch? t_current;
 
@@ -22,7 +20,7 @@ internal ref partial struct JsonRpcWriter
 
         public PooledSequenceBufferWriter<byte> Buffer { get; init; }
         public Utf8JsonWriter Utf8Json { get; init; }
-        public BatchState State { get; set; } = BatchState.Immediate;
+        public bool IsImmediate => t_current == null;
         public long Length => Utf8Json.BytesCommitted + Utf8Json.BytesPending;
 
         public Batch()
@@ -33,11 +31,7 @@ internal ref partial struct JsonRpcWriter
             // https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/character-encoding
         }
 
-        public static Batch Get()
-        {
-            var batch = s_pool.Get();
-            return batch;
-        }
+        public static Batch Get() => s_pool.Get();
         
         public ReadOnlySequence<byte> GetOutputAndReset()
         {
@@ -49,7 +43,6 @@ internal ref partial struct JsonRpcWriter
 
             var output = Buffer.GetSequenceAndReset();
             Utf8Json.Reset();
-            State = BatchState.Immediate;
             
             s_pool.Return(this);
             

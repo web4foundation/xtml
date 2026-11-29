@@ -8,26 +8,21 @@ internal ref partial struct JsonRpcWriter
     public static MessageBuilder Current(Bridge bridge) => new(bridge, t_current ?? Batch.Get());
     public static MessageBuilder Current(Bridge bridge, Batch batch) => new(bridge, batch);
 
-    private static void Flush(Bridge bridge, Batch batch)
-    {
-        t_current = null;
-        bridge.FlushToWebSocket(batch);
-    }
-
     private static void CourtesyFlush(Bridge bridge, Batch batch)
     {
         if (batch.IsImmediate)
         {
-            Flush(bridge, batch);
+            t_current = null;
+            bridge.FlushToWebSocket(batch);
             return;
         }
 
         bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
         bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
-
         if (tooSlow || tooBig)
         {
-            Flush(bridge, batch);
+            t_current = null;
+            bridge.FlushToWebSocket(batch);
             // Since this batch was just stolen, we need to replace it.
             t_current = Batch.Get();
         }
@@ -52,7 +47,8 @@ internal ref partial struct JsonRpcWriter
         {
             var batch = t_current;
             ArgumentNullException.ThrowIfNull(batch);
-            Flush(_bridge, batch);
+            t_current = null;
+            _bridge.FlushToWebSocket(batch);
         }
     }
 }

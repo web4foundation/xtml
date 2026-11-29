@@ -10,21 +10,13 @@ internal ref partial struct JsonRpcWriter
 
     private static void CourtesyFlush(Bridge bridge, Batch batch)
     {
-        if (batch.IsImmediate)
-        {
-            t_current = null;
-            bridge.FlushToWebSocket(batch);
-            return;
-        }
-
         bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
         bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
-        if (tooSlow || tooBig)
+        if (tooSlow || tooBig || batch.IsImmediate)
         {
-            t_current = null;
+            // If interrupting a batch's scope, be sure to replace the stolen batch with a new one.
+            t_current = batch.IsImmediate ? null : Batch.Get();
             bridge.FlushToWebSocket(batch);
-            // Since this batch was just stolen, we need to replace it.
-            t_current = Batch.Get();
         }
     }
 

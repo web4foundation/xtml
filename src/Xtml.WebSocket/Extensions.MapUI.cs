@@ -41,6 +41,9 @@ public static partial class Extensions
         var logger = app.Services.GetRequiredService<ILogger<Bridge>>();
         var shutdown = app.Lifetime.ApplicationStopping;
 
+        // var windowBuilder = new WindowBuilder();
+        // var listeners = windowBuilder.Listeners;
+
         group.Map("/", async httpContext => {
             var (clientId, windowId) = GetOrCreateIds(httpContext);
             var state = WindowCache<T>.Get(windowId);
@@ -87,8 +90,11 @@ public static partial class Extensions
 
         group.Map("/", async httpContext => {
             // var (clientId, windowId) = GetOrCreateIds(httpContext);
+            // var state = WindowCache<T>.Get(windowId);
+            
             var pipeWriter = httpContext.Response.BodyWriter;
             var composer = HtmlKeyComposer.Reuse(pipeWriter, listeners);
+
             httpContext.SetXtmlHeaders();
             await httpContext.WriteAsync(composer, template);
         });
@@ -96,6 +102,8 @@ public static partial class Extensions
         group.Map("/ui.ws", async httpContext => {
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
+                // var (clientId, windowId) = GetIds(httpContext);
+                // var state = WindowCache<T>.Get(windowId);
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
                 await Bridge.Bind(webSocket, Guid.NewGuid(), template, listeners, logger, shutdown);
             }

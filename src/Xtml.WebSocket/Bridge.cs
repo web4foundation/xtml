@@ -354,7 +354,7 @@ internal partial class Bridge
         LastFlush.Restart();
     }
 
-    public void Reconcile()
+    public void Invalidate()
     {
         if (LastFlush.Elapsed > RefreshRate)
             FlushToWebSocket(JsonRpcWriter.Batch.Empty);

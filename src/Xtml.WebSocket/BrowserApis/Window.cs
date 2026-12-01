@@ -30,5 +30,5 @@ internal partial class BrowserProxy : IWindow
         .AsRequest<string?>();
     
     // TODO: Move this to UI class once it actually exists.
-    void IWindow.Reconcile() => bridge.Reconcile(); 
+    void IWindow.Invalidate() => bridge.Invalidate(); 
 }

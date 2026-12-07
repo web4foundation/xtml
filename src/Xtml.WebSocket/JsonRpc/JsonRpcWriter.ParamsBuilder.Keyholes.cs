@@ -190,7 +190,7 @@ internal ref partial struct JsonRpcWriter
                 {
                     case KeyholeType.Html:
                         WriteOpenSentinel(keyhole.Key);
-                        WriteHtml(snapshot, snapshot.AsSpan(keyhole.Sequence));
+                        WriteHtml(snapshot.AsSpan(keyhole.Sequence), snapshot);
                         WriteCloseSentinel(keyhole.Key);
                         WriteTransition(keyhole.Key, keyhole.FormatModifier);
                         break;
@@ -209,7 +209,7 @@ internal ref partial struct JsonRpcWriter
                         {
                             ref var k = ref snapshot[i2];
                             WriteOpenSentinel(k.Key);
-                            WriteHtml(snapshot, snapshot.AsSpan(k.Sequence));
+                            WriteHtml(snapshot.AsSpan(k.Sequence), snapshot);
                             WriteCloseSentinel(k.Key);
                         }
                         WriteVoidSentinel(keyhole.Key);

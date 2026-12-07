@@ -46,7 +46,7 @@ public static partial class Extensions
 
         group.Map("/", async httpContext => {
             var (clientId, windowId) = GetOrCreateIds(httpContext);
-            var state = WindowCache<T>.Get(windowId);
+            ref var state = ref WindowCache<T>.Get(windowId, out var exists);
 
             var pipeWriter = httpContext.Response.BodyWriter;
             var composer = HtmlKeyComposer.Reuse(pipeWriter, listeners: []); // TODO: Get listeners (INativeWebapp?)
@@ -59,7 +59,7 @@ public static partial class Extensions
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
                 var (clientId, windowId) = GetIds(httpContext);
-                var state = WindowCache<T>.Get(windowId);
+                // ref var state = ref WindowCache<T>.Get(windowId, out _);
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
                 await Bridge.Bind(webSocket, windowId, state.Render, listeners: [], logger, shutdown);
             }
@@ -103,7 +103,7 @@ public static partial class Extensions
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
                 // var (clientId, windowId) = GetIds(httpContext);
-                // var state = WindowCache<T>.Get(windowId);
+                // ref var state = ref WindowCache<T>.Get(windowId);
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
                 await Bridge.Bind(webSocket, Guid.NewGuid(), template, listeners, logger, shutdown);
             }

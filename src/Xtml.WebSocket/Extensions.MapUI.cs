@@ -59,7 +59,7 @@ public static partial class Extensions
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
                 var (clientId, windowId) = GetIds(httpContext);
-                // ref var state = ref WindowCache<T>.Get(windowId, out _);
+                ref var state = ref WindowCache<T>.Get(windowId, out _);
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
                 await Bridge.Bind(webSocket, windowId, state.Render, listeners: [], logger, shutdown);
             }

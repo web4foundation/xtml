@@ -59,7 +59,8 @@ public static partial class Extensions
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
                 var (clientId, windowId) = GetIds(httpContext);
-                ref var state = ref WindowCache<T>.Get(windowId, out _);
+                var state = WindowCache<T>.Get(windowId, out _);
+                // ^ TODO: Wrong.  Needs to be ref but cannot pass into async method.  Bridge will have to handle this?
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
                 await Bridge.Bind(webSocket, windowId, state.Render, listeners: [], logger, shutdown);
             }

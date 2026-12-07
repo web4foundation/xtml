@@ -20,20 +20,20 @@ internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : I
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setNode"))
-        .Param(snapshot, keyholes)
+        .Param(keyholes, snapshot)
         .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, ValueTuple<string, byte[]> viewTransitionName) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setNode"))
-        .Param(snapshot, keyholes)
+        .Param(keyholes, snapshot)
         .Param(viewTransitionName)
         .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.SetNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, ValueTuple<string, int> viewTransitionNameNew, ValueTuple<string, int> viewTransitionNameOld) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].setNode"))
-        .Param(snapshot, keyholes)
+        .Param(keyholes, snapshot)
         .Param(viewTransitionNameNew)
         .Param(viewTransitionNameOld)
         .AsNotification(allowCourtesyFlush: false);
@@ -41,14 +41,14 @@ internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : I
     void IKeyholesClient.PushNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, byte[] newKey) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].pushNode"))
-        .Param(snapshot, keyholes)
+        .Param(keyholes, snapshot)
         .Param(newKey)
         .AsNotification(allowCourtesyFlush: false);
 
     void IKeyholesClient.PushNode(Keyhole[] snapshot, byte[] key, Span<Keyhole> keyholes, byte[] newKey, ValueTuple<string, int> viewTransitionName) => JsonRpcWriter
         .Current(bridge, batch)
         .Method(("keyholes['", key, "'].pushNode"))
-        .Param(snapshot, keyholes)
+        .Param(keyholes, snapshot)
         .Param(newKey)
         .Param(viewTransitionName)
         .AsNotification(allowCourtesyFlush: false);

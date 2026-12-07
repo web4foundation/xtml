@@ -52,11 +52,11 @@ internal ref partial struct JsonRpcWriter
             return this;
         }
 
-        public ParamsBuilder Param(Keyhole[] snapshot, Span<Keyhole> htmlFragment)
+        public ParamsBuilder Param(Span<Keyhole> htmlFragment, Keyhole[] snapshot)
         {
             TryStartParamsArray();
 
-            WriteHtml(snapshot, keyholes: htmlFragment);
+            WriteHtml(htmlFragment, snapshot);
             batch.Utf8Json.WriteStringValueSegment("", true);
 
             return this;
@@ -165,7 +165,7 @@ internal ref partial struct JsonRpcWriter
                 throw new NotSupportedException("🛑 It seems a keyhole value with a format string needed a buffer > 1MB.  Probably misuse?  Needs investigation.");
         }
 
-        private void WriteHtml(Keyhole[] snapshot, Span<Keyhole> keyholes)
+        private void WriteHtml(Span<Keyhole> keyholes, Keyhole[] snapshot)
         {
             #if DEBUG
             var isHeaderOmitted = false;

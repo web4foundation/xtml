@@ -21,17 +21,18 @@ internal partial class Bridge
     private readonly static ConcurrentDictionary<Guid, Bridge> s_bridges = [];
     private readonly Func<Html> _template;
     private readonly ILogger _logger;
-    private Keyhole[] _snapshot;
     private readonly Channel<JsonRpcMessageOrAsyncCallback> _eventLoopChannel;
     private readonly Channel<JsonRpcBatchAndSnapshot> _outputChannel;
+    private readonly Stopwatch _lastFlush = Stopwatch.StartNew();
+    private Keyhole[] _snapshot;
     private Dictionary<Guid, object>? _pendingRequests = null;
+    private TimeSpan _refreshRate = TimeSpan.FromMilliseconds(1000d / 60d); // 60fps
+    private bool _forceSequentialAsync = false;
 
     public Guid WindowId { get; init; }
     public BrowserProxy Browser { get; init; }
     public List<EventListener> RootEventListeners { get; init; }
-    public TimeSpan RefreshRate { get; set; } = TimeSpan.FromMilliseconds(1000d / 60d); // 60fps
-    public Stopwatch LastFlush { get; init; } = Stopwatch.StartNew();
-    public bool ForceSequentialAsync { get; set; } = false;
+    public bool IsFlushFresh => _lastFlush.Elapsed < _refreshRate;
     
     private record struct JsonRpcMessageOrAsyncCallback(
         ReadOnlySequence<byte>? Message,
@@ -351,12 +352,12 @@ internal partial class Bridge
             if (!_outputChannel.Writer.TryWrite(new(batch, snapshot)))
                 throw new InvalidOperationException("Failed to write to output channel."); // TODO: How to fail?
 
-        LastFlush.Restart();
+        _lastFlush.Restart();
     }
 
     public void Invalidate()
     {
-        if (LastFlush.Elapsed > RefreshRate)
+        if (_lastFlush.Elapsed > _refreshRate)
             FlushToWebSocket(JsonRpcWriter.Batch.Empty);
     }
 
@@ -422,7 +423,11 @@ internal partial class Bridge
                 );
         }, webSocket);
 
-    private JsonRpcWriter.FlushDisposable FlushOnDispose() => new(this);
+    private JsonRpcWriter.FlushDisposable FlushOnDispose()
+    {
+        _lastFlush.Restart();
+        return new(this);
+    }
 
     public IDisposable FlushOnAwait()
     {
@@ -448,7 +453,7 @@ internal partial class Bridge
                 callBack: static stateHolder => {
                     var (callback, state, bridge, syncCtx) = stateHolder;
 
-                    if (bridge.ForceSequentialAsync)
+                    if (bridge._forceSequentialAsync)
                     {
                         bridge.PostToEventLoop(callback, state);
                     }

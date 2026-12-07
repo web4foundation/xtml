@@ -10,7 +10,7 @@ internal ref partial struct JsonRpcWriter
 
     private static void CourtesyFlush(Bridge bridge, Batch batch)
     {
-        bool tooSlow = bridge.LastFlush.Elapsed > bridge.RefreshRate;
+        bool tooSlow = !bridge.IsFlushFresh;
         bool tooBig = batch.Length > COURTESY_FLUSH_THRESHOLD;
         if (tooSlow || tooBig || batch.IsImmediate)
         {
@@ -31,7 +31,6 @@ internal ref partial struct JsonRpcWriter
                 throw new InvalidOperationException("A batch is already active on this thread.  This should be impossible");
             
             _bridge = bridge;
-            _bridge.LastFlush.Restart();
             t_current = Batch.Get();
         }
 

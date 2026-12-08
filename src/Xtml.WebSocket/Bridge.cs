@@ -16,7 +16,7 @@ using SystemWebSocket = System.Net.WebSockets.WebSocket;
 
 namespace Xtml.WebSocket;
 
-internal partial class Bridge
+internal partial class Bridge : IFlusher
 {
     private readonly static ConcurrentDictionary<Guid, Bridge> s_bridges = [];
     private readonly Func<Html> _template;

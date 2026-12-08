@@ -5,7 +5,7 @@ namespace Xtml.WebSocket.JsonRpc;
 
 internal ref partial struct JsonRpcWriter
 {
-    public ref partial struct MessageBuilder(Bridge bridge, Batch batch)
+    public ref partial struct MessageBuilder(IFlusher flusher, Batch batch)
     {
         public ParamsBuilder Method(string method)
         {
@@ -16,7 +16,7 @@ internal ref partial struct JsonRpcWriter
 
             batch.Utf8Json.WriteString("method", method);
 
-            return new ParamsBuilder(bridge, batch);
+            return new ParamsBuilder(flusher, batch);
         }
 
         public ParamsBuilder Method(ValueTuple<string, byte[], string> method)
@@ -31,7 +31,7 @@ internal ref partial struct JsonRpcWriter
             WriteRawKey(batch, method.Item2);
             batch.Utf8Json.WriteStringValueSegment(method.Item3, true);
 
-            return new ParamsBuilder(bridge, batch);
+            return new ParamsBuilder(flusher, batch);
         }
 
         public ResultBuilder Result(string result)
@@ -43,7 +43,7 @@ internal ref partial struct JsonRpcWriter
 
             batch.Utf8Json.WriteString("result", result);
 
-            return new ResultBuilder(bridge, batch);
+            return new ResultBuilder(flusher, batch);
         }
         
         public ResultBuilder Result<T>(T value) where T : struct, INumber<T>
@@ -60,7 +60,7 @@ internal ref partial struct JsonRpcWriter
                 default: throw new NotSupportedException($"Type {typeof(T)} is not supported");
             }
 
-            return new ResultBuilder(bridge, batch);
+            return new ResultBuilder(flusher, batch);
         }
 
         public ErrorBuilder Error(int code, string message)
@@ -75,7 +75,7 @@ internal ref partial struct JsonRpcWriter
             batch.Utf8Json.WriteNumber("code", code);
             batch.Utf8Json.WriteString("message", message);
 
-            return new ErrorBuilder(bridge, batch);
+            return new ErrorBuilder(flusher, batch);
         }
 
         private void TryBegin()

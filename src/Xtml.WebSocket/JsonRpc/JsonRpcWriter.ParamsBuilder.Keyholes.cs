@@ -52,11 +52,11 @@ internal ref partial struct JsonRpcWriter
             return this;
         }
 
-        public ParamsBuilder Param(Span<Keyhole> htmlFragment, Keyhole[] snapshot)
+        public ParamsBuilder Param(Span<Keyhole> htmlFragment, Keyhole[] snapshot, List<EventListener> eventListeners)
         {
             TryStartParamsArray();
 
-            WriteHtml(htmlFragment, snapshot);
+            WriteHtml(htmlFragment, snapshot, eventListeners);
             batch.Utf8Json.WriteStringValueSegment("", true);
 
             return this;
@@ -165,7 +165,7 @@ internal ref partial struct JsonRpcWriter
                 throw new NotSupportedException("🛑 It seems a keyhole value with a format string needed a buffer > 1MB.  Probably misuse?  Needs investigation.");
         }
 
-        private void WriteHtml(Span<Keyhole> keyholes, Keyhole[] snapshot)
+        private void WriteHtml(Span<Keyhole> keyholes, Keyhole[] snapshot, List<EventListener> eventListeners)
         {
             #if DEBUG
             var isHeaderOmitted = false;
@@ -181,7 +181,7 @@ internal ref partial struct JsonRpcWriter
                 // This inefficient check only happens in DEBUG.  
                 // It's for Hot Reload, when the whole page must change, which never happens in production.
                 if (i == 1 && keyhole.Key.SequenceEqual(snapshot[1].Key))
-                    isHeaderOmitted = InjectKernel(ref literal);
+                    isHeaderOmitted = InjectKernel(ref literal, eventListeners);
                 #endif
 
                 bool isAttribute = WriteStringLiteral(ref literal, in keyhole, out var attributeName);
@@ -190,7 +190,7 @@ internal ref partial struct JsonRpcWriter
                 {
                     case KeyholeType.Html:
                         WriteOpenSentinel(keyhole.Key);
-                        WriteHtml(snapshot.AsSpan(keyhole.Sequence), snapshot);
+                        WriteHtml(snapshot.AsSpan(keyhole.Sequence), snapshot, eventListeners);
                         WriteCloseSentinel(keyhole.Key);
                         WriteTransition(keyhole.Key, keyhole.FormatModifier);
                         break;
@@ -209,7 +209,7 @@ internal ref partial struct JsonRpcWriter
                         {
                             ref var k = ref snapshot[i2];
                             WriteOpenSentinel(k.Key);
-                            WriteHtml(snapshot.AsSpan(k.Sequence), snapshot);
+                            WriteHtml(snapshot.AsSpan(k.Sequence), snapshot, eventListeners);
                             WriteCloseSentinel(k.Key);
                         }
                         WriteVoidSentinel(keyhole.Key);
@@ -370,7 +370,7 @@ internal ref partial struct JsonRpcWriter
         }
 
         #if DEBUG
-        private bool InjectKernel(ref string literal)
+        private bool InjectKernel(ref string literal, List<EventListener> eventListeners)
         {
             // NOTE! This only ever runs in DEBUG mode.
 
@@ -395,7 +395,7 @@ internal ref partial struct JsonRpcWriter
             """, false);
 
             // Write event handlers set on window or document
-            var listeners = bridge.RootEventListeners ?? [];
+            var listeners = eventListeners;
             if (listeners?.Count > 0)
             {
                 batch.Utf8Json.WriteStringValueSegment("\n\n<script>\n", false);

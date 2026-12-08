@@ -5,7 +5,7 @@ namespace Xtml.WebSocket.JsonRpc;
 
 internal ref partial struct JsonRpcWriter
 {
-    public ref partial struct ParamsBuilder(Bridge bridge, Batch batch)
+    public ref partial struct ParamsBuilder(IFlusher flusher, Batch batch)
     {
         private bool _isFirstParam = true;
 
@@ -77,7 +77,7 @@ internal ref partial struct JsonRpcWriter
             batch.Utf8Json.WriteEndObject();
 
             if (allowCourtesyFlush)
-                CourtesyFlush(bridge, batch);
+                CourtesyFlush(flusher, batch);
         }
 
         public Task<T> AsRequest<T>()
@@ -85,12 +85,12 @@ internal ref partial struct JsonRpcWriter
             TryEndParamsArray();
 
             var id = Guid.NewGuid();
-            var task = bridge.AwaitResult<T>(id);
+            var task = flusher.AwaitResult<T>(id);
 
             batch.Utf8Json.WriteString("id", id);
             batch.Utf8Json.WriteEndObject();
 
-            CourtesyFlush(bridge, batch);
+            CourtesyFlush(flusher, batch);
 
             return task;
         }

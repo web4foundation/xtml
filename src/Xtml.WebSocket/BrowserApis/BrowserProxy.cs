@@ -1,8 +1,10 @@
 using Xtml.BrowserApis;
+using Xtml.Templating;
+using Xtml.WebSocket.JsonRpc;
 
 namespace Xtml.WebSocket.BrowserApis;
 
-internal partial class BrowserProxy(Bridge bridge)
+internal partial class BrowserProxy(IFlusher flusher)
 {
     public IWindow Window => this;
     public IConsole Console => this;

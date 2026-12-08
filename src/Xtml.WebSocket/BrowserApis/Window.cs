@@ -12,23 +12,23 @@ internal partial class BrowserProxy : IWindow
     // TODO: I need a concept of undefined, because window.prompt(undefined, "the default") is different from window.prompt(null, "the default")
 
     void IWindow.Alert(string message) => JsonRpcWriter
-        .Current(bridge)
+        .Current(flusher)
         .Method("window.alert")
         .Param(message)
         .AsNotification();
 
     void IWindow.Focus() => JsonRpcWriter
-        .Current(bridge)
+        .Current(flusher)
         .Method("window.focus")
         .AsNotification();
 
     Task<string?> IWindow.Prompt(string? message, string? defaultValue) => JsonRpcWriter
-        .Current(bridge)
+        .Current(flusher)
         .Method("window.prompt")
         .Param(message)
         .OptionalParam(defaultValue)
         .AsRequest<string?>();
     
     // TODO: Move this to UI class once it actually exists.
-    void IWindow.Invalidate() => bridge.Invalidate(); 
+    void IWindow.Invalidate() => throw new NotImplementedException();// bridge.Invalidate(); 
 }

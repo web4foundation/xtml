@@ -2,17 +2,19 @@ using Microsoft.Extensions.Logging;
 using Xtml.BrowserApis;
 using Xtml.Runtime;
 using Xtml.Runtime.Utilities;
+using Xtml.Templating;
 using Xtml.WebSocket.JsonRpc;
 using Xtml.WebSocket.Utilities;
 
 namespace Xtml.WebSocket.BrowserApis;
 
-internal struct KeyholesServer(Bridge bridge, ILogger logger) : IKeyholesServer
+internal struct KeyholesServer<T>(Bridge<T> bridge, ILogger logger)
+    : IKeyholesServer where T : struct, IView
 {
     private IConsole Console => bridge.Browser;
     private int? _requestId;
 
-    public KeyholesServer AsResponse(int id)
+    public KeyholesServer<T> AsResponse(int id)
     {
         _requestId = id;
         return this;

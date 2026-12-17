@@ -1,7 +1,9 @@
+global using Xtml.WebSocket;
 global using Xtml.BrowserApis;
+global using Xtml.Templating;
 using System.Drawing;
-using Xtml.Templating;
-using Xtml.WebSocket;
+using Xtml.Runtime;
+// using MyApp;
 
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
@@ -12,6 +14,16 @@ double d = 3.14;
 List<string> names = ["one", "two", "three", "four", "five", "six", "seven"];
 Color color = Color.FromArgb(0xf2f2f7);
 bool b = true;
+Thread? thread = null;
+
+// app.UseStaticFiles("/list3");
+// app.UseFileServer("/assets");
+// app.MapStaticAssets("/assets");
+// app.MapReverseProxy();
+app.MapUI("/list2", "/assets");
+
+// app.MapUI<Test1>("/test1");
+
 
 app.MapUI("/list", () => $"""
     <!doctype html>
@@ -43,6 +55,7 @@ Html GetList() => $"""
         <button onpointerdown={ Shuffle }>Shuffle</button>
         <button onpointerdown={ AddOne }>Insert One</button>
         <button onpointerdown={ RemoveOne }>Remove One</button>
+        <button onpointerdown={ ToggleThread }>Toggle Thread</button>
         
     </list>
     """;
@@ -53,19 +66,27 @@ async Task DoThingAsync(Event.Subsets.XY e)
     var console = window.Console;
     console.Log("one");
     console.Log("two");
-    await Task.Delay(2000);
+    c++;
+    await Task.Delay(5000);
     console.Log("three");
     console.Log("four");
-    await Task.Delay(2000);
+    await Task.Delay(5000);
     console.Log("five");
+    c++;
     console.Log("six");
-
-    int i = 1;
-    i--;
-    i /= i;
-    
-    window.Alert("Neato");
+    await Task.Delay(5000);
     console.Log("seven");
+    console.Log("eight");
+    await Task.Delay(5000);
+    console.Log("nine");
+    console.Log("ten");
+
+    // int i = 1;
+    // i--;
+    // i /= i;
+    
+    // window.Alert("Neato");
+    // console.Log("eleven");
 
     // Console.WriteLine($"one... x:{e.X}, y:{e.Y} thread:{Thread.CurrentThread.ManagedThreadId} {SynchronizationContext.Current?.ToString() ?? "null"}");
     // await Task.Delay(2000);
@@ -82,22 +103,54 @@ void EditRandom()
     names[index] = names[index] + " 😀";
 }
 
-void Move1()
+async Task Move1(Event e)
 {
-    int i1 = Random.Shared.Next(names.Count);
-    int i2 = Random.Shared.Next(names.Count);
-    var item = names[i1];
-    names.RemoveAt(i1);
-    names.Insert(i2, item);
+    // int i1 = Random.Shared.Next(names.Count);
+    // int i2 = Random.Shared.Next(names.Count);
+    // var item = names[i1];
+    // names.RemoveAt(i1);
+    // names.Insert(i2, item);
+
+    // Console.WriteLine("Move1 called");
+
+    // var window = e.View;
+    // window.Console.Log("Move1 called");
+    // var result = await window.Prompt("Enter thy value:");
+    // Console.WriteLine($"❤️  Thou hast entered: {result ?? "<null>"}");
+
+    var window = e.View;
+    window.Console.Log($"Move1 called (thread:{Environment.CurrentManagedThreadId})");
+    window.Console.Log($"Spinning for 5s... (thread:{Environment.CurrentManagedThreadId})");
+    await Task.Delay(100);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    long l = 0;
+    window.Console.Log($"🛑 before spinning (thread:{Environment.CurrentManagedThreadId})");
+    while (sw.ElapsedMilliseconds < 1000)
+        if (++l > 100_000)
+        {
+            window.Console.Log($"🛑 Just hit 100_000");
+            l = 0;
+        }
+    window.Console.Log($"🛑 Spun for 5s, l:{l:N0} (thread:{Environment.CurrentManagedThreadId})");
+    window.Console.Log($"🛑 after spinning (thread:{Environment.CurrentManagedThreadId})");
 }
 
-void Swap2()
+async Task Swap2(Event e)
 {
-    var i1 = Random.Shared.Next(names.Count);
-    var i2 = Random.Shared.Next(names.Count);
-    var tmp = names[i1];
-    names[i1] = names[i2];
-    names[i2] = tmp;
+    // var i1 = Random.Shared.Next(names.Count);
+    // var i2 = Random.Shared.Next(names.Count);
+    // var tmp = names[i1];
+    // names[i1] = names[i2];
+    // names[i2] = tmp;
+    var window = e.View;
+
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    while (sw.ElapsedMilliseconds < 1000)
+    {
+        c++;
+        // await Task.Delay(1);
+        window.Invalidate();
+    }
 }
 
 void Shuffle()
@@ -112,11 +165,44 @@ void AddOne()
     names.Insert(i, names.Count.ToString());
 }
 
-void RemoveOne()
+void RemoveOne(Event e)
 {
     // State.names.RemoveAt(State.names.Count - 1);
     var i = Random.Shared.Next(names.Count);
     names.RemoveAt(i);
+}
+
+void ToggleThread(Event e)
+{
+    var window = e.View;
+
+    if (thread is null)
+    {
+        thread = new Thread(() =>
+        {
+            try
+            {
+                while (true)
+                {
+                    c++;
+                    window.Console.Log($"first,  c: {c} (thread:{Environment.CurrentManagedThreadId})");
+                    window.Console.Log($"second, c: {c} (thread:{Environment.CurrentManagedThreadId})");
+                    // window.Reconcile();
+                    Thread.Sleep(1000);
+                }
+            }
+            catch (ThreadInterruptedException)
+            {
+                Console.WriteLine("Thread interrupted.");
+            }
+        });
+        thread.Start();
+    }
+    else
+    {
+        thread.Interrupt();
+        thread = null;
+    }
 }
 
 app.MapUI("/swiftui", () => $"""
@@ -140,12 +226,12 @@ var window = app.MapUI("/app", () => $"""
 
             {$"<div>one {name} {c} four</div>"}
             {(Html)$"<div>one {name} {c} four</div>"}
-            {MyButton(text: "Nice to repeat you")}
-            {MyButton(text: "Nice to repeat you")}
+            {MyButton2(text: "Nice to repeat you")}
+            {MyButton2(text: "Nice to repeat you")}
 
             <br />
             <br />
-            {MyButton(text: "111")}{MyButton(text: "222")}{MyButton(text: "333")}{MyButton(text: "444")}
+            {MyButton2(text: "111")}{MyButton2(text: "222")}{MyButton2(text: "333")}{MyButton2(text: "444")}
             <br />
             <br />
  
@@ -172,7 +258,7 @@ var window = app.MapUI("/app", () => $"""
 
             <row>
                 {true switch {
-                    _ when c < 5 => MyButton(text: "Neato"),
+                    _ when c < 5 => MyButton2(text: "Neato"),
                     _ when c == 15 => NoCButton(name),
                     _ when c == 17 => $"",
                     _ when c > 50 => YourButton(),
@@ -204,7 +290,7 @@ var window = app.MapUI("/app", () => $"""
             {ComponentWithComponentInside()}
 
             and one more for that big time key-rewind
-            {MyButton(text: "Nice to repeat you")}
+            {MyButton2(text: "Nice to repeat you")}
 
         </body>
     </html>
@@ -240,7 +326,7 @@ void OnStopImmediatePropagation(Event.Subsets.Target e)
 // window.AddEventListener("click", () => Console.WriteLine($"Click event 2 process on window"));
 // window.AddEventListener("click", () => Console.WriteLine($"Click event 3 process on window"));
 
-Html MyButton(string text, Action<Event>? onClick = null) => $"""
+Html MyButton2(string text, Action<Event>? onClick = null) => $"""
     <button onpointerdown={onClick ?? OnClick}>
         Hello {text}! Clicks: {c}
     </button>
@@ -263,7 +349,7 @@ Html NoneButton() => $"""
 
 Html ComponentWithComponentInside() => $"""
     <div>
-        {MyButton(text: "3rd level?")}
+        {MyButton2(text: "3rd level?")}
     </div>
 """;
 

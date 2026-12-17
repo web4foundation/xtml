@@ -16,9 +16,9 @@ using SystemWebSocket = System.Net.WebSockets.WebSocket;
 
 namespace Xtml.WebSocket;
 
-internal partial class Bridge : IFlusher
+internal partial class Bridge<T> : IFlusher where T : struct, IView
 {
-    private readonly static ConcurrentDictionary<Guid, Bridge> s_bridges = [];
+    private readonly static ConcurrentDictionary<Guid, Bridge<T>> s_bridges = [];
     private readonly Func<Html> _template;
     private readonly ILogger _logger;
     private readonly Channel<JsonRpcMessageOrAsyncCallback> _eventLoopChannel;
@@ -48,10 +48,10 @@ internal partial class Bridge : IFlusher
     {
         WindowId = windowId;
         Browser = new BrowserProxy(this);
+        _template = template;
         RootEventListeners = listeners;
 
         s_bridges[windowId] = this;
-        _template = template;
         _logger = logger;
         _snapshot = CaptureSnapshot(); // TODO: Should this be passed in as an arg from the byproduct of HtmlKeyComposer?
 
@@ -100,13 +100,14 @@ internal partial class Bridge : IFlusher
 
     public static async Task Bind(
         SystemWebSocket webSocket,
-        Guid windowId,
         Func<Html> template,
         List<EventListener> listeners,
         ILogger logger,
         CancellationToken shutdown)
     {
-        var bridge = new Bridge(windowId, template, listeners, logger);
+        // TODO: Remove WindowID entirely for this case?
+        var windowId = Guid.NewGuid();
+        var bridge = new Bridge<T>(windowId, template, listeners, logger);
 
         using var _ = RegisterShutdown(webSocket, shutdown);
 
@@ -120,6 +121,27 @@ internal partial class Bridge : IFlusher
 
         s_bridges.Remove(windowId, out var _);
     }
+
+    // public static async Task Bind(
+    //     SystemWebSocket webSocket,
+    //     Guid windowId,
+    //     ILogger logger,
+    //     CancellationToken shutdown)
+    // {
+    //     var bridge = new Bridge<T>(windowId, listeners: [], logger);
+
+    //     using var _ = RegisterShutdown(webSocket, shutdown);
+
+    //     await Task.WhenAny(
+    //         bridge.WebSocketRead(webSocket, CancellationToken.None),
+    //         bridge.EventLoop(CancellationToken.None),
+    //         bridge.WebSocketWrite(webSocket, CancellationToken.None)
+    //     );
+
+    //     logger.LogInformation("👋 Goodbye, {WindowId}!", windowId);
+
+    //     s_bridges.Remove(windowId, out var _);
+    // }
     
     private async Task WebSocketRead(SystemWebSocket webSocket, CancellationToken cancel = default)
     {
@@ -194,7 +216,7 @@ internal partial class Bridge : IFlusher
 
     private bool ProcessRequestMessage(in JsonRpcReader rpc, ReadOnlySequence<byte> message)
     {
-        var keyholes = new KeyholesServer(this, _logger);
+        var keyholes = new KeyholesServer<T>(this, _logger);
 
         switch (rpc.Method)
         {
@@ -264,7 +286,7 @@ internal partial class Bridge : IFlusher
         return true;
     }
 
-    private void InvokeEventListener(ReadOnlySpan<byte> key, in KeyholesServer keyholes, in LazyEvent @event)
+    private void InvokeEventListener(ReadOnlySpan<byte> key, in KeyholesServer<T> keyholes, in LazyEvent @event)
     {
         // Do not handle this event if `stopPropagation()` or `stopImmediatePropagation()`
         // has previously been called on the browser's same event instance.
@@ -311,8 +333,8 @@ internal partial class Bridge : IFlusher
 
                 if (output.Snapshot is { Length: > 0 } snapshot)
                 {
-                    Reconciler<KeyholesClient>.Diff(
-                        mutator: new KeyholesClient(this, output.Batch), 
+                    Reconciler<KeyholesClient<T>>.Diff(
+                        mutator: new KeyholesClient<T>(this, output.Batch), 
                         oldBuffer: _snapshot, 
                         newBuffer: snapshot
                     );
@@ -342,7 +364,7 @@ internal partial class Bridge : IFlusher
         // Any thread can capture a snapshot and dirty-check it.
         // Reconciliation only runs from the output channel.
         var snapshot = CaptureSnapshot();
-        if (!Reconciler<KeyholesClient>.IsDirty(_snapshot, snapshot))
+        if (!Reconciler<KeyholesClient<T>>.IsDirty(_snapshot, snapshot))
         {
             ArrayPool<Keyhole>.Shared.Return(snapshot);
             snapshot = [];
@@ -361,12 +383,12 @@ internal partial class Bridge : IFlusher
             FlushToWebSocket(JsonRpcWriter.Batch.Empty);
     }
 
-    public Task<T> AwaitResult<T>(Guid id)
+    public Task<TResult> AwaitResult<TResult>(Guid id)
     {
         if (_pendingRequests?.Count >= 1000)
             throw new InvalidOperationException("Too many pending requests (1000).");
 
-        var tcs = new TaskCompletionSource<T>();
+        var tcs = new TaskCompletionSource<TResult>();
         var pendingRequests = _pendingRequests ??= [];
         pendingRequests[id] = tcs;
         return tcs.Task;
@@ -437,13 +459,13 @@ internal partial class Bridge : IFlusher
         return syncCtx;
     }
 
-    private class FlushBatchOrPostToEventLoopSynchronizationContext(Bridge bridge) : SynchronizationContext, IDisposable
+    private class FlushBatchOrPostToEventLoopSynchronizationContext(Bridge<T> bridge) : SynchronizationContext, IDisposable
     {
         private SynchronizationContext? _previous = SynchronizationContext.Current;
         private record struct StateHolder(
             SendOrPostCallback Callback, 
             object? State, 
-            Bridge Bridge, 
+            Bridge<T> Bridge, 
             FlushBatchOrPostToEventLoopSynchronizationContext SyncCtx
         );
 

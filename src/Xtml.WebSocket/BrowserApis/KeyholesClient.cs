@@ -1,9 +1,11 @@
 using Xtml.Runtime;
+using Xtml.Templating;
 using Xtml.WebSocket.JsonRpc;
 
 namespace Xtml.WebSocket.BrowserApis;
 
-internal ref struct KeyholesClient(Bridge bridge, JsonRpcWriter.Batch batch) : IKeyholesClient
+internal ref struct KeyholesClient<T>(Bridge<T> bridge, JsonRpcWriter.Batch batch)
+    : IKeyholesClient where T : struct, IView
 {
     void IKeyholesClient.SetValue(byte[] key, in Keyhole keyhole) => JsonRpcWriter
         .Current(bridge, batch)

@@ -7,10 +7,10 @@ using Microsoft.Extensions.Logging;
 using Xtml.Runtime;
 using System.Diagnostics;
 using System.IO.Pipelines;
-using Xtml.State;
 using Xtml.Templating;
 using Xtml.Templating.Composers;
 using Xtml.Runtime.Assets;
+using Xtml.BrowserApis;
 
 namespace Xtml.WebSocket;
 
@@ -30,41 +30,44 @@ public static partial class Extensions
     {
     }
 
-    public static void MapUI<T>(
-        this WebApplication app,
-        [StringSyntax("Route")] string pattern)
-            where T : struct, IView
+    // public static void MapUI<T>(
+    //     this WebApplication app,
+    //     [StringSyntax("Route")] string pattern)
+    //         where T : struct, IView
+    // {
+    //     app.UseXtmlWebSockets();
+
+    //     var group = app.MapGroup(pattern);
+    //     var logger = app.Services.GetRequiredService<ILogger<Bridge<T>>>();
+    //     var shutdown = app.Lifetime.ApplicationStopping;
+
+    //     // var windowBuilder = new WindowBuilder();
+    //     // var listeners = windowBuilder.Listeners;
+
+    //     group.Map("/", async httpContext => {
+    //         var (clientId, windowId) = GetOrCreateIds(httpContext);
+    //         ref var state = ref WindowCache<T>.Get(windowId, out var exists);
+
+    //         var pipeWriter = httpContext.Response.BodyWriter;
+    //         var composer = HtmlKeyComposer.Reuse(pipeWriter, listeners: []); // TODO: Get listeners (INativeWebapp?)
+
+    //         httpContext.SetXtmlHeaders();
+    //         await httpContext.WriteAsync(composer, state.Render);
+    //     });
+
+    //     group.Map("/ui.ws", async httpContext => {
+    //         if (httpContext.WebSockets.IsWebSocketRequest)
+    //         {
+    //             var (clientId, windowId) = GetIds(httpContext);
+    //             using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
+    //             await Bridge<T>.Bind(webSocket, windowId, logger, shutdown);
+    //         }
+    //     });
+    // }
+
+    struct Dummy : IView
     {
-        app.UseXtmlWebSockets();
-
-        var group = app.MapGroup(pattern);
-        var logger = app.Services.GetRequiredService<ILogger<Bridge>>();
-        var shutdown = app.Lifetime.ApplicationStopping;
-
-        // var windowBuilder = new WindowBuilder();
-        // var listeners = windowBuilder.Listeners;
-
-        group.Map("/", async httpContext => {
-            var (clientId, windowId) = GetOrCreateIds(httpContext);
-            ref var state = ref WindowCache<T>.Get(windowId, out var exists);
-
-            var pipeWriter = httpContext.Response.BodyWriter;
-            var composer = HtmlKeyComposer.Reuse(pipeWriter, listeners: []); // TODO: Get listeners (INativeWebapp?)
-
-            httpContext.SetXtmlHeaders();
-            await httpContext.WriteAsync(composer, state.Render);
-        });
-
-        group.Map("/ui.ws", async httpContext => {
-            if (httpContext.WebSockets.IsWebSocketRequest)
-            {
-                var (clientId, windowId) = GetIds(httpContext);
-                var state = WindowCache<T>.Get(windowId, out _);
-                // ^ TODO: Wrong.  Needs to be ref but cannot pass into async method.  Bridge will have to handle this?
-                using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
-                await Bridge.Bind(webSocket, windowId, state.Render, listeners: [], logger, shutdown);
-            }
-        });
+        public Html Render() => $"";
     }
 
     /// <summary>
@@ -83,16 +86,13 @@ public static partial class Extensions
         app.UseXtmlWebSockets();
 
         var group = app.MapGroup(pattern);
-        var logger = app.Services.GetRequiredService<ILogger<Bridge>>();
+        var logger = app.Services.GetRequiredService<ILogger<Bridge<Dummy>>>();
         var shutdown = app.Lifetime.ApplicationStopping;
 
         var windowBuilder = new WindowBuilder();
         var listeners = windowBuilder.Listeners;
 
         group.Map("/", async httpContext => {
-            // var (clientId, windowId) = GetOrCreateIds(httpContext);
-            // var state = WindowCache<T>.Get(windowId);
-            
             var pipeWriter = httpContext.Response.BodyWriter;
             var composer = HtmlKeyComposer.Reuse(pipeWriter, listeners);
 
@@ -103,10 +103,8 @@ public static partial class Extensions
         group.Map("/ui.ws", async httpContext => {
             if (httpContext.WebSockets.IsWebSocketRequest)
             {
-                // var (clientId, windowId) = GetIds(httpContext);
-                // ref var state = ref WindowCache<T>.Get(windowId);
                 using var webSocket = await httpContext.WebSockets.AcceptWebSocketAsync(acceptContext);
-                await Bridge.Bind(webSocket, Guid.NewGuid(), template, listeners, logger, shutdown);
+                await Bridge<Dummy>.Bind(webSocket, template, listeners, logger, shutdown);
             }
         });
 

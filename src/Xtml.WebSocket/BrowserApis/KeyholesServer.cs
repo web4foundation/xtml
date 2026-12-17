@@ -34,8 +34,8 @@ internal struct KeyholesServer<T>(Bridge<T> bridge, ILogger logger)
         }
     }
 
-    public void DispatchEvent<T>(Action<Event> listener, T @event)
-        where T : struct, Event
+    public void DispatchEvent<TEvent>(Action<Event> listener, TEvent @event)
+        where TEvent : struct, Event
     {
         try
         {
@@ -70,8 +70,8 @@ internal struct KeyholesServer<T>(Bridge<T> bridge, ILogger logger)
         }
     }
 
-    public async Task DispatchEvent<T>(Func<Event, Task> listener, T @event)
-        where T : struct, Event
+    public async Task DispatchEvent<TEvent>(Func<Event, Task> listener, TEvent @event)
+        where TEvent : struct, Event
     {
         try
         {

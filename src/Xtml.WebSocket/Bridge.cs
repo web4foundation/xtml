@@ -216,22 +216,22 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
 
     private bool ProcessRequestMessage(in JsonRpcReader rpc, ReadOnlySequence<byte> message)
     {
-        var keyholes = new StateService<T>(this, _logger);
+        var stateService = new StateService<T>(this, _logger);
 
         switch (rpc.Method)
         {
             case var method when method.SequenceEqual("keyholes.dump"u8):
-                keyholes.Dump();
+                stateService.Dump();
                 break;
 
             case var method when method.SequenceEqual("keyholes.benchmark"u8):
-                keyholes.Benchmark(
+                stateService.Benchmark(
                     threads: rpc.Params.GetNextOptionalAsInt()
                 );
                 break;
 
             case var method when method.SequenceEqual("keyholes.ping"u8) && rpc.IdAsInt is int id:
-                keyholes
+                stateService
                     .AsResponse(id)
                     .Ping();
                 break;
@@ -239,7 +239,7 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
             case var method when method.EndsWith("dispatchEvent"u8):
                 InvokeEventListener(
                     key: GetKey(method),
-                    keyholes: keyholes,
+                    keyholes: stateService,
                     @event: rpc.Params.GetNextAsEvent(message, Browser)
                 );
                 return false; // @event will return the buffer(s) to the pool.

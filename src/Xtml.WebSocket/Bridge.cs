@@ -216,7 +216,7 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
 
     private bool ProcessRequestMessage(in JsonRpcReader rpc, ReadOnlySequence<byte> message)
     {
-        var keyholes = new KeyholesServer<T>(this, _logger);
+        var keyholes = new StateService<T>(this, _logger);
 
         switch (rpc.Method)
         {
@@ -286,7 +286,7 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
         return true;
     }
 
-    private void InvokeEventListener(ReadOnlySpan<byte> key, in KeyholesServer<T> keyholes, in LazyEvent @event)
+    private void InvokeEventListener(ReadOnlySpan<byte> key, in StateService<T> keyholes, in LazyEvent @event)
     {
         // Do not handle this event if `stopPropagation()` or `stopImmediatePropagation()`
         // has previously been called on the browser's same event instance.
@@ -333,8 +333,8 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
 
                 if (output.Snapshot is { Length: > 0 } snapshot)
                 {
-                    Reconciler<KeyholesClient<T>>.Diff(
-                        mutator: new KeyholesClient<T>(this, output.Batch), 
+                    Reconciler<MutationService<T>>.Diff(
+                        mutator: new MutationService<T>(this, output.Batch), 
                         oldBuffer: _snapshot, 
                         newBuffer: snapshot
                     );
@@ -364,7 +364,7 @@ internal partial class Bridge<T> : IFlusher where T : struct, IView
         // Any thread can capture a snapshot and dirty-check it.
         // Reconciliation only runs from the output channel.
         var snapshot = CaptureSnapshot();
-        if (!Reconciler<KeyholesClient<T>>.IsDirty(_snapshot, snapshot))
+        if (!Reconciler<MutationService<T>>.IsDirty(_snapshot, snapshot))
         {
             ArrayPool<Keyhole>.Shared.Return(snapshot);
             snapshot = [];

@@ -1,6 +1,6 @@
 namespace Xtml.Runtime;
 
-public interface IKeyholesClient
+public interface IMutationService
 {
     void SetValue(byte[] key, in Keyhole keyhole);
     void SetValue(byte[] key, Span<Keyhole> keyholes);

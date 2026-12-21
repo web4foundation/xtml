@@ -2,7 +2,7 @@ using Xtml.BrowserApis;
 
 namespace Xtml.Runtime;
 
-public interface IKeyholesServer
+public interface IStateService
 {
     void DispatchEvent(Action listener);
     void DispatchEvent<T>(Action<Event> listener, T @event) where T : struct, Event;

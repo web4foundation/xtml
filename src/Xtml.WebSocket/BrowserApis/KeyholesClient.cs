@@ -4,8 +4,8 @@ using Xtml.WebSocket.JsonRpc;
 
 namespace Xtml.WebSocket.BrowserApis;
 
-internal ref struct KeyholesClient<T>(Bridge<T> bridge, JsonRpcWriter.Batch batch)
-    : IKeyholesClient where T : struct, IView
+internal ref struct MutationService<T>(Bridge<T> bridge, JsonRpcWriter.Batch batch)
+    : IMutationService where T : struct, IView
 {
     public void SetValue(byte[] key, in Keyhole keyhole) => JsonRpcWriter
         .Current(bridge, batch)

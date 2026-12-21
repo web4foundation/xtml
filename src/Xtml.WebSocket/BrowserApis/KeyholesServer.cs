@@ -8,13 +8,13 @@ using Xtml.WebSocket.Utilities;
 
 namespace Xtml.WebSocket.BrowserApis;
 
-internal struct KeyholesServer<T>(Bridge<T> bridge, ILogger logger)
-    : IKeyholesServer where T : struct, IView
+internal struct StateService<T>(Bridge<T> bridge, ILogger logger)
+    : IStateService where T : struct, IView
 {
     private IConsole Console => bridge.Browser;
     private int? _requestId;
 
-    public KeyholesServer<T> AsResponse(int id)
+    public StateService<T> AsResponse(int id)
     {
         _requestId = id;
         return this;

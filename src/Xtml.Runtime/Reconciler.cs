@@ -8,7 +8,7 @@ using Xtml.Templating;
 namespace Xtml.Runtime;
 
 public ref struct Reconciler<T>(T mutator, Keyhole[] oldBuffer, Keyhole[] newBuffer)
-    where T : IKeyholesClient, allows ref struct
+    where T : IMutationService, allows ref struct
 {
     public static readonly byte[] ROOT_KEY = "root"u8.ToArray();
     private readonly T _mutator = mutator;

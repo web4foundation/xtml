@@ -14,7 +14,7 @@ public class HtmlKeyComposer(IBufferWriter<byte> writer, List<EventListener> lis
     private bool _isHeadOmitted = false;
 
     public IBufferWriter<byte> Writer { get; set; } = writer;
-    public List<EventListener> Listeners = listeners;
+    public IReadOnlyList<EventListener> Listeners = listeners;
 
     public override bool OnTemplateBegin(ref Html html, ref string markup)
     {
@@ -410,7 +410,7 @@ public class HtmlKeyComposer(IBufferWriter<byte> writer, List<EventListener> lis
     public override void Reset()
     {
         Writer = null!;
-        Listeners = null!;
+        Listeners = [];
         base.Reset();
     }
 

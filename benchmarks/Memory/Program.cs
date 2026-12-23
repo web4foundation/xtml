@@ -104,7 +104,6 @@ public class Tests
     public void Basic_Xtml()
     {
         xtmlComposer.Writer = noOpWriter;
-        xtmlComposer.Listeners = [];
         noOpWriter.Write(xtmlComposer, $"""
             <html>
                 <head>
@@ -123,7 +122,6 @@ public class Tests
     public async Task Basic_Xtml_PipeWriter()
     {
         xtmlComposer.Writer = pipe.Writer;
-        xtmlComposer.Listeners = [];
         pipe.Writer.Write(xtmlComposer, $"""
             <html>
                 <head>
@@ -281,7 +279,6 @@ public class Tests
     public void Spiral_Xtml()
     {
         xtmlComposer.Writer = noOpWriter;
-        xtmlComposer.Listeners = [];
         noOpWriter.Write(xtmlComposer, $$"""
             <!DOCTYPE html>
             <html>
@@ -416,7 +413,6 @@ public class Tests
     public void GuidTable_Xtml()
     {
         xtmlComposer.Writer = noOpWriter;
-        xtmlComposer.Listeners = [];
         noOpWriter.Write(xtmlComposer, $"""
             <!doctype html>
             <html lang="en">
